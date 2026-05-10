@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Totem Renk Hesaplayıcı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #111214;
+  --surf:    #18191d;
+  --surf2:   #1f2025;
+  --border:  rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text:    #e8e9ec;
+  --muted:   #7a7d87;
+  --subtle:  #4a4d57;
+  --accent:  #7eb8f7;
+  --ok:      #6ee7b7;
+  --warn:    #fbbf24;
+  --danger:  #f87171;
+  --radius:  12px;
+  --sm:      8px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+  padding: 3rem 1rem 4rem;
+  display: flex;
+  justify-content: center;
+}
+
+.container { width: 100%; max-width: 520px; }
+
+.header { margin-bottom: 2.5rem; }
+.header h1 { font-size: 20px; font-weight: 500; color: var(--text); margin-bottom: 4px; letter-spacing: -0.3px; }
+.header p  { font-size: 13px; color: var(--muted); font-weight: 300; }
+.header code {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12px;
+  background: var(--surf2);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--accent);
+}
+
+.card {
+  background: var(--surf);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.4rem 1.5rem;
+  margin-bottom: 12px;
+}
+
+.card-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  color: var(--subtle);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.mode-row { display: flex; gap: 6px; margin-bottom: 1.4rem; }
+.mode-btn {
+  flex: 1; padding: 9px 0;
+  font-family: inherit; font-size: 13px; font-weight: 400;
+  border: 1px solid var(--border2); border-radius: var(--sm);
+  background: transparent; color: var(--muted);
+  cursor: pointer; transition: all 0.15s ease;
+}
+.mode-btn.active { background: var(--surf2); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.mode-btn:not(.active):hover { color: var(--text); background: var(--surf2); }
+
+.van-row { display: flex; gap: 8px; }
+.van-opt {
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; padding: 8px 12px;
+  border-radius: var(--sm); border: 1px solid transparent;
+  transition: all 0.15s;
+}
+.van-opt:hover { background: var(--surf2); }
+.van-opt.active { background: var(--surf2); border-color: var(--border2); }
+.van-swatch { width: 22px; height: 22px; border-radius: 5px; flex-shrink: 0; }
+.van-name { font-size: 13px; color: var(--muted); }
+.van-opt.active .van-name { color: var(--text); }
+.van-hex { font-size: 11px; color: var(--subtle); font-family: 'SF Mono', 'Fira Code', monospace; }
+
+.channel-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.ch { font-size: 12px; font-weight: 600; width: 14px; text-align: center; font-family: 'SF Mono', 'Fira Code', monospace; }
+.ch.r { color: #f87171; } .ch.g { color: #6ee7b7; } .ch.b { color: #7eb8f7; }
+
+input[type=range] {
+  flex: 1; -webkit-appearance: none;
+  height: 4px; border-radius: 2px;
+  background: var(--surf2); outline: none; cursor: pointer; border: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 17px; height: 17px;
+  border-radius: 50%; background: var(--text); border: 2px solid var(--bg);
+  transition: transform 0.1s;
+}
+input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
+input[type=range]::-moz-range-thumb { width: 17px; height: 17px; border-radius: 50%; background: var(--text); border: 2px solid var(--bg); }
+
+.val { font-size: 12px; min-width: 28px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; font-family: 'SF Mono', 'Fira Code', monospace; }
+
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.preset {
+  font-size: 12px; padding: 5px 12px;
+  border: 1px solid var(--border); border-radius: 20px;
+  background: transparent; color: var(--muted);
+  cursor: pointer; font-family: inherit; transition: all 0.12s;
+}
+.preset:hover { border-color: var(--border2); color: var(--text); background: var(--surf2); }
+
+.eq-row { display: flex; align-items: center; gap: 16px; }
+.eq-block { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.eq-swatch { border-radius: var(--sm); border: 1px solid var(--border2); flex-shrink: 0; }
+.small-sw { width: 56px; height: 56px; }
+.big-sw   { width: 84px; height: 84px; border-radius: var(--radius); }
+.eq-label { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+.eq-hex   { font-size: 11px; color: var(--muted); font-family: 'SF Mono', 'Fira Code', monospace; }
+.eq-block.result .eq-label { color: var(--text); font-weight: 500; font-size: 12px; }
+.eq-block.result .eq-hex   { color: var(--accent); font-size: 12px; }
+.op { font-size: 18px; color: var(--subtle); user-select: none; }
+
+.hint {
+  margin-top: 14px; padding: 10px 14px;
+  border-radius: var(--sm); font-size: 13px;
+  line-height: 1.55; border-left: 2px solid;
+}
+.hint-ok    { background: rgba(110,231,183,0.06); border-color: #6ee7b7; color: #6ee7b7; }
+.hint-close { background: rgba(110,231,183,0.03); border-color: #3d8f6f; color: #5bb899; }
+.hint-warn  { background: rgba(251,191,36,0.06);  border-color: #b8860b; color: #e0a020; }
+.hint-bad   { background: rgba(248,113,113,0.06); border-color: #9b3030; color: #e06060; }
+
+.impossible {
+  margin-top: 10px; padding: 9px 13px;
+  border-radius: var(--sm); font-size: 12px;
+  line-height: 1.55; color: var(--danger);
+  background: rgba(248,113,113,0.05); border-left: 2px solid #9b3030;
+}
+
+hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+.footer { font-size: 11px; color: var(--subtle); text-align: center; margin-top: 2rem; line-height: 1.9; }
+.footer a { color: var(--muted); text-decoration: none; }
+.footer a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>Totem Renk Hesaplayıcı</h1>
+    <p>Multiply blending: <code>sonuç = texture × vanilla / 255</code></p>
+  </div>
+
+  <div class="card">
+    <p class="card-label">Mod</p>
+    <div class="mode-row">
+      <button class="mode-btn active" id="mode-tex" onclick="setMode('texture')">Texture → Sonuç</button>
+      <button class="mode-btn" id="mode-res" onclick="setMode('result')">Sonuç → Texture</button>
+    </div>
+    <p class="card-label">Vanilla tonu</p>
+    <div class="van-row">
+      <div class="van-opt active" id="vopt-green" onclick="selectVanilla('green')">
+        <div class="van-swatch" style="background:#4DA620;"></div>
+        <div><div class="van-name">Yeşil</div><div class="van-hex">#4DA620</div></div>
+      </div>
+      <div class="van-opt" id="vopt-yellow" onclick="selectVanilla('yellow')">
+        <div class="van-swatch" style="background:#C8A800;"></div>
+        <div><div class="van-name">Sarı</div><div class="van-hex">#C8A800</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="tex-card">
+    <p class="card-label">Texture rengi</p>
+    <div class="presets">
+      <button class="preset" onclick="setTex(255,255,255)">Beyaz</button>
+      <button class="preset" onclick="setTex(255,180,200)">Açık pembe</button>
+      <button class="preset" onclick="setTex(255,30,80)">Bordo</button>
+      <button class="preset" onclick="setTex(255,0,60)">Kırmızı</button>
+      <button class="preset" onclick="setTex(128,128,128)">Gri</button>
+      <button class="preset" onclick="setTex(0,255,255)">Cyan</button>
+    </div>
+    <div class="channel-row"><span class="ch r">R</span><input type="range" min="0" max="255" step="1" value="255" id="tR" oninput="syncTex()"><span class="val" id="tRv">255</span></div>
+    <div class="channel-row"><span class="ch g">G</span><input type="range" min="0" max="255" step="1" value="180" id="tG" oninput="syncTex()"><span class="val" id="tGv">180</span></div>
+    <div class="channel-row"><span class="ch b">B</span><input type="range" min="0" max="255" step="1" value="200" id="tB" oninput="syncTex()"><span class="val" id="tBv">200</span></div>
+  </div>
+
+  <div class="card" id="res-card" style="display:none;">
+    <p class="card-label">Hedef sonuç rengi</p>
+    <div class="presets">
+      <button class="preset" onclick="setRes(180,20,40)">Bordo</button>
+      <button class="preset" onclick="setRes(220,60,120)">Pembe</button>
+      <button class="preset" onclick="setRes(255,100,0)">Turuncu</button>
+      <button class="preset" onclick="setRes(100,0,200)">Mor</button>
+      <button class="preset" onclick="setRes(0,150,200)">Mavi</button>
+      <button class="preset" onclick="setRes(255,255,255)">Beyaz</button>
+    </div>
+    <div class="channel-row"><span class="ch r">R</span><input type="range" min="0" max="255" step="1" value="180" id="rR" oninput="syncRes()"><span class="val" id="rRv">180</span></div>
+    <div class="channel-row"><span class="ch g">G</span><input type="range" min="0" max="255" step="1" value="20" id="rG" oninput="syncRes()"><span class="val" id="rGv">20</span></div>
+    <div class="channel-row"><span class="ch b">B</span><input type="range" min="0" max="255" step="1" value="40" id="rB" oninput="syncRes()"><span class="val" id="rBv">40</span></div>
+  </div>
+
+  <div class="card">
+    <div class="eq-row">
+      <div class="eq-block">
+        <div class="eq-swatch small-sw" id="col-tex"></div>
+        <div class="eq-label">texture</div>
+        <div class="eq-hex" id="hex-tex"></div>
+      </div>
+      <div class="op">×</div>
+      <div class="eq-block">
+        <div class="eq-swatch small-sw" id="col-van"></div>
+        <div class="eq-label">vanilla</div>
+        <div class="eq-hex" id="hex-van"></div>
+      </div>
+      <div class="op">=</div>
+      <div class="eq-block result">
+        <div class="eq-swatch big-sw" id="col-res"></div>
+        <div class="eq-label">sonuç</div>
+        <div class="eq-hex" id="hex-res"></div>
+      </div>
+    </div>
+    <div id="impossible-box" class="impossible" style="display:none;"></div>
+    <hr>
+    <div id="hint-box" class="hint hint-ok"></div>
+  </div>
+
+  <div class="footer">
+    Vanilla yeşil #4DA620 · Vanilla sarı #C8A800<br>
+    Tam renk kontrolü için →
+    <a href="https://modrinth.com/mod/custom-totem-particles" target="_blank">Custom Totem Particles</a>
+  </div>
+
+</div>
+<script>
+const VANILLA={green:[77,166,32],yellow:[200,168,0]};
+let mode='texture',vanillaKey='green',vColor=[...VANILLA.green],tColor=[255,180,200],rColor=[180,20,40];
+
+function toHex(r,g,b){return '#'+[r,g,b].map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join('');}
+function multiply(t,v){return t.map((c,i)=>Math.round(c*v[i]/255));}
+function divideExact(r,v){return r.map((c,i)=>v[i]===0?(c===0?0:Infinity):(c*255/v[i]));}
+function clamp255(x){return Math.max(0,Math.min(255,Math.round(x)));}
+function colorDist(a,b){return Math.sqrt(a.reduce((s,c,i)=>s+(c-b[i])**2,0));}
+
+function setMode(m){
+  mode=m;
+  document.getElementById('mode-tex').classList.toggle('active',m==='texture');
+  document.getElementById('mode-res').classList.toggle('active',m==='result');
+  document.getElementById('tex-card').style.display=m==='texture'?'':'none';
+  document.getElementById('res-card').style.display=m==='result'?'':'none';
+  render();
+}
+
+function selectVanilla(k){
+  vanillaKey=k;vColor=[...VANILLA[k]];
+  document.getElementById('vopt-green').classList.toggle('active',k==='green');
+  document.getElementById('vopt-yellow').classList.toggle('active',k==='yellow');
+  render();
+}
+
+function syncTex(){
+  tColor=[+document.getElementById('tR').value,+document.getElementById('tG').value,+document.getElementById('tB').value];
+  ['tRv','tGv','tBv'].forEach((id,i)=>document.getElementById(id).textContent=tColor[i]);
+  render();
+}
+function syncRes(){
+  rColor=[+document.getElementById('rR').value,+document.getElementById('rG').value,+document.getElementById('rB').value];
+  ['rRv','rGv','rBv'].forEach((id,i)=>document.getElementById(id).textContent=rColor[i]);
+  render();
+}
+function setTex(r,g,b){
+  tColor=[r,g,b];
+  ['tR','tG','tB'].forEach((id,i)=>{document.getElementById(id).value=[r,g,b][i];document.getElementById(id+'v').textContent=[r,g,b][i];});
+  render();
+}
+function setRes(r,g,b){
+  rColor=[r,g,b];
+  ['rR','rG','rB'].forEach((id,i)=>{document.getElementById(id).value=[r,g,b][i];document.getElementById(id+'v').textContent=[r,g,b][i];});
+  render();
+}
+
+function render(){
+  let tex,res,displayImpossible=false,impossibleMsg='';
+
+  if(mode==='texture'){
+    tex=tColor; res=multiply(tex,vColor);
+  } else {
+    const exact=divideExact(rColor,vColor);
+    const hasInf=exact.some(x=>!isFinite(x));
+    const overflows=exact.some(x=>isFinite(x)&&x>255);
+    const clamped=exact.map(x=>isFinite(x)?clamp255(x):255);
+    tex=clamped; res=multiply(clamped,vColor);
+    const dist=Math.round(colorDist(res,rColor));
+    if(hasInf){
+      const bad=exact.map((x,i)=>!isFinite(x)&&rColor[i]>0?['R','G','B'][i]:null).filter(Boolean);
+      displayImpossible=true;
+      impossibleMsg=`Vanilla'nın ${bad.join('+')} kanalı 0 — hedefin ${bad.join('+')} kanalı bu tonla elde edilemez. En yakın texture: ${toHex(...clamped)}.`;
+    } else if(overflows){
+      const bad=exact.map((x,i)=>x>255?['R','G','B'][i]:null).filter(Boolean);
+      displayImpossible=true;
+      impossibleMsg=`${bad.join(', ')} kanalı için gereken değer 255'i aşıyor. En iyi texture: ${toHex(...clamped)}, gerçek sonuç: ${toHex(...res)} (sapma: ${dist}).`;
+    }
+  }
+
+  document.getElementById('col-tex').style.background=toHex(...tex);
+  document.getElementById('col-van').style.background=toHex(...vColor);
+  document.getElementById('col-res').style.background=toHex(...res);
+  document.getElementById('hex-tex').textContent=toHex(...tex);
+  document.getElementById('hex-van').textContent=toHex(...vColor);
+  document.getElementById('hex-res').textContent=toHex(...res);
+
+  const impBox=document.getElementById('impossible-box');
+  impBox.style.display=displayImpossible?'':'none';
+  impBox.textContent=impossibleMsg;
+
+  const hintBox=document.getElementById('hint-box');
+  if(mode==='texture'){
+    hintBox.className='hint hint-ok';
+    hintBox.textContent=`Texture ${toHex(...tex)} kullanırsan oyunda ${toHex(...res)} görünür.`;
+  } else {
+    const dist=Math.round(colorDist(res,rColor));
+    if(dist===0){hintBox.className='hint hint-ok';hintBox.textContent=`Mükemmel — texture ${toHex(...tex)} ile tam istediğin rengi elde edersin.`;}
+    else if(dist<15){hintBox.className='hint hint-close';hintBox.textContent=`Çok yakın (sapma: ${dist}) — pratikte neredeyse aynı görünür. Texture: ${toHex(...tex)}`;}
+    else if(dist<45){hintBox.className='hint hint-warn';hintBox.textContent=`Yaklaşık (sapma: ${dist}) — görünür fark olabilir. Texture: ${toHex(...tex)}, gerçek sonuç: ${toHex(...res)}`;}
+    else{hintBox.className='hint hint-bad';hintBox.textContent=`Bu renk bu vanilla tonuyla elde edilemiyor (sapma: ${dist}). En yakın: ${toHex(...tex)} → ${toHex(...res)}`;}
+  }
+}
+
+render();
+</script>
+</body>
+</html>
